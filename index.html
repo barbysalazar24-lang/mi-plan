@@ -330,7 +330,7 @@ nav.tabs button{font-family:Poppins,sans-serif}
  <section id="v-guia" hidden>
   <div class="sec"><h3>Lista de porciones <small>1 porción equivale a</small></h3><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gq" type="search" placeholder="Busca un alimento o una recomendación" autocomplete="off" enterkeyhint="search"></div><div id="lists"></div></div>
   <div class="sec"><h3>Recomendaciones del plan</h3><div class="rules" id="rules"></div></div>
-  <p class="ver" id="ver">Versión 5 · 13 dic, 4:45 p. m.</p>
+  <p class="ver" id="ver">Versión 6 · 13 dic, 5:40 p. m.</p>
  </section>
 </main>
 
@@ -387,7 +387,8 @@ const F=[
  {id:'cereal',k:'a',n:'Cereal en hojuelas',g:25,m:'1/2 tz',t:'dm'},
 
  {id:'huevo',k:'p',al:'huevos',n:'Huevo entero',u:['huevo','huevos'],per:1,st:1,c:{p:1,g:.5},t:'dma',nt:'Cada 2 huevos enteros suman 1 grasa'},
- {id:'claras',k:'p',n:'Claras de huevo',u:['clara','claras'],per:2,t:'dm'},
+ {id:'claras',k:'p',al:'clara',n:'Claras de huevo',u:['clara','claras'],per:2,t:'dm'},
+ {id:'yema',k:'p',n:'Yema de huevo',al:'yemas',u:['yema','yemas'],per:1,st:1,c:{p:.5,g:.5},t:'',nt:'1 yema ≈ ½ proteína + ½ grasa (sale de tu plan: 1 huevo entero menos 1 clara)'},
  {id:'pollo',k:'p',n:'Pechuga de pollo sin piel',g:30,t:'dma'},
  {id:'pavo',k:'p',n:'Pechuga de pavo sin piel',g:30,t:'dma'},
  {id:'jamon',k:'p',n:'Jamón de pierna o de pavo',g:30,t:'dm'},
@@ -478,6 +479,7 @@ let store={};
 try{store=JSON.parse(localStorage.getItem('miPlan.v1')||'{}')}catch(e){store={}}
 store.plates=store.plates||{};store.tg=store.tg||{};store.done=store.done||{};
 if(!store.fav)store.fav={arroz:1,platano:1,pollo:1,mariscos:1,huevo:1,ygriego:1};
+if(!store.favV2){store.fav.claras=1;store.fav.yema=1;store.favV2=1}
 const isFav=f=>!!store.fav[f.id];
 const pickW=a=>{const v=a.filter(isFav);return v.length&&Math.random()<.75?rnd(v):rnd(a)};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -579,7 +581,7 @@ const ART={
  butter:'<path d="M10 40l12-12h32l-12 12z" fill="#ffe89a"/><path d="M10 40h32v10H10z" fill="#ffd95a"/><path d="M42 40l12-12v10L42 50z" fill="#f0c43a"/>'
 };
 const AM={arepa:'arepa',harina:'arepa',tortilla:'arepa',avena:'oats',granola:'oats',cereal:'oats',arroz:'rice',quinoa:'rice',apio:'potato',yuca:'potato',batata:'potato',papas:'potato',papasb:'potato',cotufas:'corn',mazorca:'corn',maiz:'corn',arvejas:'beans',caraotas:'beans',lentejas:'beans',garbanzos:'beans',frijoles:'beans',soja:'beans',pasta:'pasta',platano:'plantain',pan:'bread',galletas:'bread',mermelada:'jar',miel:'jar',
- huevo:'egg',claras:'egg',pollo:'chicken',pavo:'chicken',jamon:'ham',pescado:'fish',mariscos:'shrimp',qblanco:'cheese',res:'meat',cerdo:'meat',seitan:'meat',tempeh:'tofu',tofu:'tofu',
+ huevo:'egg',claras:'egg',yema:'egg',pollo:'chicken',pavo:'chicken',jamon:'ham',pescado:'fish',mariscos:'shrimp',qblanco:'cheese',res:'meat',cerdo:'meat',seitan:'meat',tempeh:'tofu',tofu:'tofu',
  aoliva:'oil',aaguac:'oil',amaiz:'oil',aguacate:'avocado',aceitunas:'olive',mmani:'jar',malm:'jar',almendras:'nuts',mani:'nuts',merey:'nuts',nuez:'nuts',linaza:'seeds',chia:'seeds',mayo:'jar',coco:'coconut',tocineta:'bacon',mantequilla:'butter',qamarillo:'cheese',qcrema:'jar',
  cambur:'banana',fresas:'strawberry',uvas:'grapes',patilla:'melon',melon:'melon',papaya:'melon',ygriego:'yogurt'};
 const art=f=>`<span class="art"><svg viewBox="0 0 64 64" aria-hidden="true">${ART[AM[f.id]||'apple']}</svg></span>`;
@@ -636,7 +638,7 @@ function renderDish(){
  $('dishNote').textContent=allOk?'cumple tus porciones':'aún no cuadra';
  $('dish').classList.toggle('still',!animDish);animDish=false;
  $('dish').innerHTML=ids.map((id,i)=>{const f=FI[id],n=p[id];
-  return `<div class="di" style="--i:${i}">${art(f)}<div class="t"><b>${esc(f.n)}</b><span>${portTxt(n)}${f.c&&f.c.a&&f.c.p?' · 1 alm. + 1 prot. c/u':''}</span></div><div class="q">${qty(f,n)}${f.nt?`<small>${esc(f.nt)}</small>`:''}</div></div>`}).join('')+
+  return `<div class="di" style="--i:${i}">${art(f)}<div class="t"><b>${esc(f.n)}</b><span>${f.id==='yema'?num(n*.5)+' prot. + '+num(n*.5)+' grasa':portTxt(n)}${f.c&&f.c.a&&f.c.p?' · 1 alm. + 1 prot. c/u':''}</span></div><div class="q">${qty(f,n)}${f.nt?`<small>${esc(f.nt)}</small>`:''}</div></div>`}).join('')+
   `<div class="prog">${ks.map(k=>{const v=tot[k]||0,T=t[k]||0,pct=T?Math.min(v/T,1)*100:100,cls=v>T+1e-9?'over':Math.abs(v-T)<1e-9?'ok':'';
    return `<div class="pr ${cls}"><span>${G[k].n}</span><div class="bar"><i style="width:${pct}%;background:${cls==='over'?'var(--acc)':`var(${G[k].c})`}"></i></div><span class="v">${num(v)} / ${num(T)}</span></div>`}).join('')}</div>`+
   `<div class="veg">+ Vegetales libres: ½ taza cocidos o 1 taza crudos por porción, en la cantidad que quieras.</div>`;
@@ -651,9 +653,9 @@ function renderDish(){
 function segKeys(t){return ['a','p','g','f','y'].filter(k=>t[k]>0)}
 function optRow(f,T,p){
  const n=p[f.id]||0;
- const full=T>0&&Math.abs(T/step(f)-Math.round(T/step(f)))<1e-9;
+ const full=T>0&&cnt(f)[f.k]===1&&Math.abs(T/step(f)-Math.round(T/step(f)))<1e-9;
  const one=`1 porción = ${qty(f,1)}${f.m?' ('+esc(f.m)+')':''}`;
- const sub=n?`En tu plato: <em>${qty(f,n)}</em> · ${portTxt(n)}`:(full?`Solo esto: <em>${qty(f,T)}</em> · ${one}`:one);
+ const sub=n?`En tu plato: <em>${qty(f,n)}</em> · ${f.id==='yema'?num(n*.5)+' prot. + '+num(n*.5)+' grasa':portTxt(n)}`:(full?`Solo esto: <em>${qty(f,T)}</em> · ${one}`:one);
  const tags=(f.c&&f.c.a&&f.c.p?`<span class="tag">${f.k==='a'&&seg!=='p'?'+1 prot.':'+1 alm.'}</span>`:'')+(f.c&&f.c.g&&f.k==='p'?`<span class="tag">+grasa</span>`:'')+(f.v?`<span class="tag">vegetal</span>`:'');
  return `<div class="op${n?' sel':''}">${art(f)}<div class="t"><b>${esc(f.n)}${tags}</b><span>${sub}</span>${f.nt?`<span>${esc(f.nt)}</span>`:''}</div>${favBtn(f)}<div class="st">${n?`<button type="button" data-a="-" data-id="${f.id}" aria-label="Quitar ${esc(f.n)}">−</button><output>${num(n)}</output>`:''}<button type="button" class="${n?'':'add'}" data-a="+" data-id="${f.id}" aria-label="Sumar ${esc(f.n)}">+</button></div></div>`;
 }
@@ -662,7 +664,7 @@ const fits=(f,t)=>Object.keys(cnt(f)).some(k=>t[k]>0)&&Object.keys(cnt(f)).every
 function renderFavs(t,p){
  const fv=F.filter(f=>isFav(f)&&fits(f,t));
  $('favWrap').hidden=!fv.length||!!q;
- $('favs').innerHTML=fv.map((f,i)=>{const T=t[f.k],n=p[f.id]||0,ok=Math.abs(T/step(f)-Math.round(T/step(f)))<1e-9;
+ $('favs').innerHTML=fv.map((f,i)=>{const T=t[f.k],n=p[f.id]||0,ok=cnt(f)[f.k]===1&&Math.abs(T/step(f)-Math.round(T/step(f)))<1e-9;
   return `<button type="button" class="fc${n?' in':''}" data-id="${f.id}" data-a="+" style="--i:${i}" aria-label="Sumar ${esc(f.n)}">${art(f)}<b>${esc(f.n)}</b><span>${n?'En tu plato':'Solo esto'}</span><em>${n?qty(f,n):ok?qty(f,T):qty(f,1)}</em><i>+</i></button>`}).join('');
 }
 function renderOpts(){
