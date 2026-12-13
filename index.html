@@ -41,7 +41,7 @@
 --rim:light-dark(#dfe9fb,#1a3366)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-anchor:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -129,7 +129,7 @@ svg.plate{width:100%;height:auto;display:block}
 .st button{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);font-size:20px;font-weight:700;line-height:1;color:var(--pri)}
 .st button.add{background:var(--pri);color:#fff;border-color:var(--pri)}
 .st output{min-width:34px;text-align:center;font-weight:800}
-.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:var(--card);color:var(--pri);vertical-align:1px}
+.op .t b .tag,.tag{display:inline-block;width:auto;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:var(--card);color:var(--pri);vertical-align:1px}
 .note{font-size:13.5px;color:var(--mute);margin:10px 2px 0}
 .wkv{display:grid;gap:12px;margin-top:16px}
 .wd{background:var(--card);border-radius:20px;padding:14px;border:2px solid transparent}
@@ -240,7 +240,7 @@ nav.tabs button.on{color:var(--pri);background:var(--card)}
 .btn.eat{width:100%;margin-top:10px;background:linear-gradient(120deg,var(--pk),#ff8fc6);color:#fff;font-size:16px;box-shadow:0 10px 24px -12px var(--pk)}
 .btn.eat.done{background:var(--card)!important;color:var(--cg)!important;border:1.5px solid var(--cg)!important;box-shadow:none}
 .savebar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:6;padding:0 max(16px,env(safe-area-inset-left,0px));animation:up .35s both}
-.savebar .btn{max-width:688px;margin:0 auto;display:flex}
+.sbin{max-width:688px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}.sbin .btn{margin-top:0;box-shadow:0 10px 24px -12px rgba(11,59,143,.5)}.sbin .btn.s{background:var(--card2)}
 main{padding-bottom:70px}
 .meal-le{background:linear-gradient(150deg,var(--pk2),var(--card))}
 .le .foods{color:var(--ink)!important;line-height:1.45}.le .foods b{font-weight:700}
@@ -332,7 +332,7 @@ nav.tabs button{font-family:Poppins,sans-serif}
  </section>
 </main>
 
-<div class="savebar" id="savebar" hidden><button type="button" class="btn eat" id="ate2"></button></div>
+<div class="savebar" id="savebar" hidden><div class="sbin"><button type="button" class="btn s" id="seeDish">Ver mi plato</button><button type="button" class="btn eat" id="ate2"></button></div></div>
 <nav class="tabs" aria-label="Secciones">
  <button type="button" id="t-hoy" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Comidas</button>
  <button type="button" id="t-sem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Semana</button>
@@ -597,7 +597,7 @@ function renderMeals(){
  const d=PLAN[pidx(sel)];
  $('meals').innerHTML=MEALS.map(m=>{const t=d[m.k],done=store.done[keyOf(sel)+'|'+m.k];
   return `<button type="button" class="meal${m.k===meal?' on':''}${hasFood(t)||(t&&t.libre)?'':' off'}" data-m="${m.k}">${done?'<span class="ok">✓</span>':''}${m.n}</button>`}).join('');
- const on=$('meals').querySelector('.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+ const on=$('meals').querySelector('.on'),ml=$('meals');if(on){const x=on.offsetLeft-(ml.clientWidth-on.offsetWidth)/2;ml.scrollLeft=Math.max(0,x)}
 }
 function plateSvg(t){
  const ks=tkeys(t),sum=ks.reduce((s,k)=>s+t[k],0)||1,R=58,C=2*Math.PI*R;let off=0,segs='';
@@ -644,7 +644,7 @@ function renderDish(){
  $('ate').classList.toggle('done',done);
  $('ateNote').hidden=!done;$('ateNote').textContent=done?`La guardaste en Mi día${typeof dv==='string'?' a las '+dv:''}. Ya se descontó de tu bolsa del día.`:'';
  $('savebar').hidden=done||view!=='hoy';
- $('ate2').textContent=`✓ Ya la comí · guardar ${ids.length} ${ids.length===1?'alimento':'alimentos'}`;
+ $('ate2').textContent=`✓ Ya la comí (${ids.length})`;
 }
 function segKeys(t){return ['a','p','g','f','y'].filter(k=>t[k]>0)}
 function optRow(f,T,p){
@@ -888,7 +888,7 @@ $('gen').addEventListener('click',doGen);
 $('again').addEventListener('click',doGen);
 $('build').addEventListener('click',()=>{delete store.plates[pk()];save();render();$('optSec').scrollIntoView({behavior:'smooth',block:'start'});toast('Elige tus alimentos con +')});
 function toggleAte(){const k=pk();if(store.done[k])delete store.done[k];else store.done[k]=new Date().toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'});save();render();if(store.done[k])toast('¡Guardada en tu día!')}
-$('ate').addEventListener('click',toggleAte);$('ate2').addEventListener('click',toggleAte);
+$('ate').addEventListener('click',toggleAte);$('seeDish').addEventListener('click',()=>$('dishSec').scrollIntoView({behavior:'smooth',block:'start'}));$('ate2').addEventListener('click',toggleAte);
 function toggleFav(id){if(store.fav[id])delete store.fav[id];else store.fav[id]=1;save();toast(store.fav[id]?'Agregado a favoritos':'Quitado de favoritos')}
 $('opts').addEventListener('click',e=>{const fb=e.target.closest('.fav');if(fb){toggleFav(fb.dataset.f);renderOpts();return}});
 $('lists').addEventListener('click',e=>{const fb=e.target.closest('.fav');if(fb){toggleFav(fb.dataset.f);renderGuide()}});
@@ -898,7 +898,10 @@ $('favs').addEventListener('click',addFromBtn);
 $('opts').addEventListener('click',addFromBtn);
 function addFromBtn(e){const b=e.target.closest('button[data-id]');if(!b)return;const f=FI[b.dataset.id],p={...plate()};
  const n=(p[f.id]||0)+(b.dataset.a==='+'?step(f):-step(f));if(n<=1e-9)delete p[f.id];else p[f.id]=n;
- if(Object.keys(p).length)store.plates[pk()]=p;else delete store.plates[pk()];save();renderDish();renderOpts();renderMeals()}
+ const box=b.closest('#favs')?'favs':'opts',y0=b.getBoundingClientRect().top,sx=$('favs').scrollLeft;
+ if(Object.keys(p).length)store.plates[pk()]=p;else delete store.plates[pk()];save();renderDish();renderOpts();renderMeals();
+ $('favs').scrollLeft=sx;
+ const nb=document.querySelector(`#${box} button[data-id="${f.id}"]${box==='opts'?'[data-a="+"]':''}`);if(nb){const dy=nb.getBoundingClientRect().top-y0;if(Math.abs(dy)>1)scrollBy(0,dy)}}
 $('week').addEventListener('click',e=>{const b=e.target.closest('.wm');if(!b)return;setDate(b.dataset.d);meal=b.dataset.m;seg=null;view='hoy';render();scrollTo(0,0)});
 ['hoy','sem','dia','guia'].forEach(v=>$('t-'+v).addEventListener('click',()=>{view=v;render();scrollTo(0,0)}));
 render();
