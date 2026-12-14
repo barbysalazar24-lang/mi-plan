@@ -257,6 +257,20 @@ nav.tabs button{font-family:Poppins,sans-serif}
 .meal,.seg{font-family:Poppins,sans-serif;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 .toast.on{opacity:1}
+.hbtns{display:flex;gap:8px;align-items:center}
+.cloud-btn{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;min-height:40px;display:flex;align-items:center;gap:6px;font-family:inherit}
+.cloud-btn svg{width:18px;height:18px}
+.cloud-btn.on{background:rgba(255,255,255,.95);color:var(--band)}
+.acc-bg{position:fixed;inset:0;background:rgba(6,18,41,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.acc{background:var(--bg);color:var(--ink);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));animation:up .3s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 -10px 40px -10px rgba(0,0,0,.4)}
+.acc h2{margin:0 0 8px;font:400 30px/1.1 Gloock,Georgia,serif;display:flex;justify-content:space-between;align-items:center}
+.acc h2 button{border:0;background:var(--card);color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:22px}
+.acc p{margin:0 0 12px;color:var(--mute);font-size:15px;line-height:1.4}
+.acc label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.acc input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink)}
+.acc .msg{color:var(--acc);font-weight:600;min-height:22px;margin:10px 0 4px}
+.acc .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acc .lnk{display:block;margin:12px auto 0;border:0;background:none;color:var(--pri);font-weight:600;font-size:14px;padding:8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-width:380px){.hero{grid-template-columns:110px minmax(0,1fr)}.pr{grid-template-columns:80px minmax(0,1fr) 64px}}
 </style>
@@ -267,7 +281,7 @@ nav.tabs button{font-family:Poppins,sans-serif}
  <div class="wrap">
   <div class="hrow">
    <div><h1><span class="sf">Mi plan</span><span class="pp">alimenticio</span></h1><p class="date" id="dateline">Tu comida de hoy</p></div>
-   <button class="today-btn" id="goToday" type="button">Hoy</button>
+   <div class="hbtns"><button class="cloud-btn" id="cloudBtn" type="button" aria-label="Sincronizar"></button><button class="today-btn" id="goToday" type="button">Hoy</button></div>
   </div>
   <div class="wk">
    <button class="nav" id="prevW" type="button" aria-label="Semana anterior">‹</button>
@@ -330,7 +344,7 @@ nav.tabs button{font-family:Poppins,sans-serif}
  <section id="v-guia" hidden>
   <div class="sec"><h3>Lista de porciones <small>1 porción equivale a</small></h3><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gq" type="search" placeholder="Busca un alimento o una recomendación" autocomplete="off" enterkeyhint="search"></div><div id="lists"></div></div>
   <div class="sec"><h3>Recomendaciones del plan</h3><div class="rules" id="rules"></div></div>
-  <p class="ver" id="ver">Versión 6 · 13 dic, 5:40 p. m.</p>
+  <p class="ver" id="ver">Versión 7 · 13 dic · sincroniza entre aparatos</p>
  </section>
 </main>
 
@@ -342,6 +356,10 @@ nav.tabs button{font-family:Poppins,sans-serif}
  <button type="button" id="t-guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg>Guía</button>
 </nav>
 <div class="toast" id="toast"></div>
+<script src="firebase-config.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
 
 <script>
 {
@@ -485,7 +503,7 @@ const pickW=a=>{const v=a.filter(isFav);return v.length&&Math.random()<.75?rnd(v
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const match=(f,q)=>norm(f.n+' '+(f.al||'')+' '+G[f.k].n).includes(q);
 let q='',gq='',animDish=false;
-const save=()=>{try{localStorage.setItem('miPlan.v1',JSON.stringify(store))}catch(e){}};
+const save=()=>{try{localStorage.setItem('miPlan.v1',JSON.stringify(store))}catch(e){}try{cloudFlush()}catch(e){}};
 
 const today=new Date();today.setHours(12,0,0,0);
 let sel=new Date(today);
@@ -743,7 +761,7 @@ function render(){
  ['hoy','sem','dia','guia'].forEach(v=>$('t-'+v).classList.toggle('on',v===view));
  if(view==='hoy'){renderBolsa();renderMeals();renderHero();renderDish();renderOpts();countUp();$('ylink').hidden=!((meal==='m1'||meal==='m2')&&hasFood(target(sel,meal)));$('ylink').querySelector('svg').innerHTML=ART.yogurt}
  if(view==='guia')renderGuide();
- if(view==='dia'){renderDia();pull(dkey())}
+ if(view==='dia')renderDia();
  if(view!==lastView){const s=$('v-'+view);s.classList.remove('view-in');void s.offsetWidth;s.classList.add('view-in');lastView=view}
  if(view==='sem')renderWeek();
 }
@@ -818,16 +836,126 @@ function calc(){
  $('est').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function addEntry(e){(store.log[dkey()]=store.log[dkey()]||[]).push(e);save();sync();renderBudget();renderLog()}
-function sync(){
- if(!db||!uid)return;const k=dkey(),data={entries:store.log[k]||[],water:store.water[k]||0};
- saving=saving.then(()=>db.doc(`data/users/${uid}/${k}`).set(data)).catch(()=>{});
+function sync(){}
+/* ---------- Sincronizar entre aparatos (Firebase: users/{uid}/plan/{doc}) ---------- */
+// Un documento por día ("d-AAAA-MM-DD") + "prefs" (favoritos). cSeen guarda lo último que vino de la nube:
+// si lo local es distinto, hay cambios por subir.
+var cCol=null,cUnsub=null,cReady=false,cUser=null,cStatus='local',cFirst=false,cQ=Promise.resolve();
+var cSeen=(()=>{try{return JSON.parse(localStorage.getItem('miPlan.cloudSeen')||'null')}catch(e){return null}})();
+const cSaveSeen=()=>{try{localStorage.setItem('miPlan.cloudSeen',JSON.stringify(cSeen))}catch(e){}};
+const cClean=v=>JSON.parse(JSON.stringify(v));
+const cStable=v=>v===undefined?'':JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,q)=>(o[q]=x[q],o),{}):x);
+const DEF_FAV={arroz:1,platano:1,pollo:1,mariscos:1,huevo:1,ygriego:1,claras:1,yema:1};
+function cDays(){const ks=new Set();
+ ['plates','tg','done'].forEach(f=>Object.keys(store[f]||{}).forEach(k=>ks.add(k.split('|')[0])));
+ Object.keys(store.log||{}).forEach(k=>ks.add(k));Object.keys(store.water||{}).forEach(k=>ks.add(k));return ks}
+function cDoc(id){
+ if(id==='prefs')return cClean({fav:store.fav||{}});
+ const k=id.slice(2),o={};
+ ['plates','tg','done'].forEach(f=>{const m={};for(const x in store[f]||{}){const i=x.indexOf('|');if(x.slice(0,i)===k)m[x.slice(i+1)]=store[f][x]}if(Object.keys(m).length)o[f]=m});
+ if((store.log[k]||[]).length)o.log=store.log[k];
+ if(store.water[k])o.water=store.water[k];
+ return Object.keys(o).length?cClean(o):undefined;
 }
-async function pull(k){
- if(!db||!uid)return;
- try{const s=await db.doc(`data/users/${uid}/${k}`).get();
-  if(s.exists){const d=s.data();store.log[k]=Array.isArray(d.entries)?d.entries.map(e=>({...e})):[];store.water[k]=+d.water||0;save();if(view==='dia'&&dkey()===k){renderBudget();renderLog()}}
+function cApply(id,v){
+ if(id==='prefs'){if(v&&v.fav){store.fav={...v.fav};store.favV2=1}return}
+ const k=id.slice(2);
+ ['plates','tg','done'].forEach(f=>{for(const x in store[f])if(x.slice(0,x.indexOf('|'))===k)delete store[f][x];
+  if(v&&v[f])for(const m in v[f])store[f][k+'|'+m]=v[f][m]});
+ if(v&&Array.isArray(v.log)&&v.log.length)store.log[k]=v.log.map(e=>({...e}));else delete store.log[k];
+ if(v&&v.water)store.water[k]=+v.water;else delete store.water[k];
+}
+function cMerge(id,cloud,local){ // primera vez en este aparato: junta lo de aquí con lo de la nube
+ if(id==='prefs'){const lf=local.fav||{};const same=cStable(lf)===cStable(DEF_FAV);return {fav:same?{...(cloud.fav||{})}:{...(cloud.fav||{}),...lf}}}
+ const o={};
+ ['plates','tg','done'].forEach(f=>{const m={...(cloud[f]||{}),...(local[f]||{})};if(Object.keys(m).length)o[f]=m});
+ const seen=new Set((cloud.log||[]).map(e=>cStable(e))),log=[...(cloud.log||[])];
+ (local.log||[]).forEach(e=>{if(!seen.has(cStable(e)))log.push(e)});if(log.length)o.log=log;
+ const w=Math.max(+cloud.water||0,+local.water||0);if(w)o.water=w;
+ return o;
+}
+function cIds(){const ids=new Set(['prefs']);cDays().forEach(k=>ids.add('d-'+k));Object.keys(cSeen||{}).forEach(i=>ids.add(i));return ids}
+function cFlush(){
+ if(!cCol||!cReady)return;
+ const seen=cSeen||{};
+ cIds().forEach(id=>{const v=cDoc(id),j=cStable(v);if(j===(seen[id]||''))return;
+  if(id==='prefs'&&!seen.prefs&&cStable(v.fav)===cStable(DEF_FAV))return; // no subir favoritos de fábrica
+  const ref=cCol.doc(id);
+  cQ=cQ.then(()=>v?ref.set(v):ref.delete()).catch(e=>{toast(e&&e.code==='permission-denied'?'Sin permiso para guardar en la nube':'No se pudo guardar en la nube, lo intento luego')});
+ });
+}
+function cloudFlush(){if(typeof cReady!=='undefined')cFlush()}
+function cConnect(col){
+ if(cUnsub)cUnsub();cCol=col;cReady=false;cFirst=!cSeen;if(!cSeen)cSeen={};cStatus='wait';paintCloud();
+ cUnsub=col.onSnapshot({includeMetadataChanges:true},snap=>{
+  let changed=false;const ids=new Set();
+  snap.docs.forEach(d=>{const id=d.id;ids.add(id);if(id!=='prefs'&&!/^d-\d{4}-\d{2}-\d{2}$/.test(id))return;
+   if(d.metadata.hasPendingWrites)return; // es nuestro cambio que aún va subiendo
+   const cv=d.data(),cj=cStable(cv),loc=cDoc(id),lj=cStable(loc),sj=cSeen[id];
+   if(lj===cj){}
+   else if(sj===undefined){ // primera vez que este aparato ve este día
+    if(loc===undefined||(id==='prefs'&&cStable(loc.fav)===cStable(DEF_FAV)))cApply(id,cv);else cApply(id,cMerge(id,cv,loc));changed=true}
+   else if(lj===sj){cApply(id,cv);changed=true} // cambió en otro aparato
+   // si no: hay cambios de aquí sin subir, ganan los de aquí
+   cSeen[id]=cj;
+  });
+  if(!snap.metadata.fromCache){
+   Object.keys(cSeen).forEach(id=>{if(ids.has(id))return; // se borró en otro aparato
+    if(cStable(cDoc(id))===cSeen[id]){cApply(id,null);changed=true}delete cSeen[id]});
+   if(!cReady){cReady=true;cStatus='cloud';paintCloud();if(cFirst)toast('¡Listo! Tu plan ya se sincroniza')}
+  }
+  cSaveSeen();
+  if(changed){try{localStorage.setItem('miPlan.v1',JSON.stringify(store))}catch(e){}render()}
+  cFlush();
+ },()=>{cStatus='local';paintCloud();toast('No pude conectar con la nube')});
+}
+function cDisconnect(){if(cUnsub)cUnsub();cUnsub=null;cCol=null;cReady=false;cSeen=null;try{localStorage.removeItem('miPlan.cloudSeen')}catch(e){}cStatus='local';paintCloud()}
+const CLOUD_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg>';
+function paintCloud(){const b=$('cloudBtn');if(!b)return;
+ if(!window.FB_CONFIG||!window.firebase){b.hidden=true;return}
+ b.classList.toggle('on',cStatus==='cloud');
+ b.innerHTML=CLOUD_IC+(cStatus==='cloud'?'Sincronizado':cStatus==='wait'?'Conectando…':'Sincronizar');
+ b.setAttribute('aria-label',cStatus==='cloud'?'Sincronizado: ver mi cuenta':'Sincronizar entre aparatos');
+}
+const AUTHERR={'auth/invalid-email':'Ese correo no parece válido','auth/missing-password':'Escribe tu contraseña','auth/weak-password':'La contraseña necesita al menos 6 caracteres','auth/email-already-in-use':'Ese correo ya tiene cuenta, toca «Entrar»','auth/invalid-credential':'Correo o contraseña incorrectos','auth/wrong-password':'Correo o contraseña incorrectos','auth/user-not-found':'No hay cuenta con ese correo, toca «Crear cuenta»','auth/too-many-requests':'Demasiados intentos, espera un ratito','auth/network-request-failed':'No hay internet ahora mismo'};
+function closeAcc(){const x=document.querySelector('.acc-bg');if(x)x.remove()}
+function openAcc(){
+ closeAcc();const u=cUser,bg=document.createElement('div');bg.className='acc-bg';
+ bg.innerHTML=`<form class="acc" id="accF" role="dialog" aria-modal="true" aria-label="Sincronizar"><h2>${u?'Tu cuenta':'Sincronizar'}<button type="button" data-a="close" aria-label="Cerrar">×</button></h2>`+
+ (u?`<p>Conectada como <b style="color:var(--ink)">${esc(u.email||'')}</b>. Tu plan se guarda en la nube y aparece en cada aparato donde entres con este correo.</p><div class="row"><button type="button" class="btn s" data-a="out">Cerrar sesión</button><button type="button" class="btn p" data-a="close">Listo</button></div>`
+ :`<p>Entra con el mismo correo y contraseña que usas en tu app de tareas, en tu iPhone y en tu tablet. Lo que ya anotaste aquí se sube a tu cuenta.</p>
+<label for="accE">Correo</label><input id="accE" type="email" autocomplete="email" inputmode="email" autocapitalize="off">
+<label for="accP">Contraseña</label><input id="accP" type="password" autocomplete="current-password" minlength="6">
+<p class="msg" id="accM"></p><div class="row"><button type="button" class="btn s" data-a="up">Crear cuenta</button><button type="submit" class="btn p">Entrar</button></div>
+<button type="button" class="lnk" data-a="reset">Olvidé mi contraseña</button>`)+`</form>`;
+ document.body.appendChild(bg);
+ bg.addEventListener('click',e=>{if(e.target===bg)return closeAcc();const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+  if(k==='close')closeAcc();else if(k==='out'){firebase.auth().signOut();closeAcc();toast('Sesión cerrada. Tu plan sigue en este aparato')}else accDo(k)});
+ bg.querySelector('form').addEventListener('submit',e=>{e.preventDefault();accDo('in')});
+}
+async function accDo(k){
+ const e=($('accE')||{}).value?.trim()||'',p=($('accP')||{}).value||'',say=t=>{const m=$('accM');if(m)m.textContent=t};
+ try{
+  if(k==='reset'){if(!e)return say('Escribe tu correo arriba');await firebase.auth().sendPasswordResetEmail(e);return say('Te mandé un correo para cambiarla')}
+  say('Un momento…');
+  if(k==='up')await firebase.auth().createUserWithEmailAndPassword(e,p);else await firebase.auth().signInWithEmailAndPassword(e,p);
+  closeAcc();
+ }catch(err){say(AUTHERR[err&&err.code]||'No se pudo, intenta otra vez')}
+}
+$('cloudBtn').addEventListener('click',openAcc);
+paintCloud();
+if(window.FB_CONFIG&&window.firebase){
+ try{
+  firebase.initializeApp(window.FB_CONFIG);
+  const fdb=firebase.firestore();
+  firebase.auth().onAuthStateChanged(u=>{cUser=u;
+   if(u)cConnect(fdb.collection('users').doc(u.uid).collection('plan'));
+   else if(cCol)cDisconnect();
+   else{cStatus='local';paintCloud()}
+  });
  }catch(e){}
 }
+
 const IDEAS=[
  {t:'Yogurt griego solo',d:'100 g de yogurt griego',tot:{y:1},ok:1,f:'Exacto para tu Merienda 2 del jueves.'},
  {t:'Yogurt con granola',d:'100 g de yogurt griego + 20 g de granola o muesli',tot:{y:1,a:1},f:'La granola es tu almidón de la Merienda 1 del martes. El yogurt va de extra.'},
